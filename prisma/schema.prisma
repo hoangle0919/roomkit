@@ -39,6 +39,33 @@ model User {
   @@index([email])
 }
 
+// Local auth provider internals (AUTH_PROVIDER=local — the development/e2e
+// auth backend). The Supabase provider does not use these tables. Passwords
+// are scrypt hashes; session cookies hold a random token stored here only as
+// a SHA-256 hash.
+
+model AuthCredential {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sessions AuthSession[]
+}
+
+model AuthSession {
+  id           String         @id @default(cuid())
+  credentialId String
+  credential   AuthCredential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
+  tokenHash    String         @unique
+  expiresAt    DateTime
+  createdAt    DateTime       @default(now())
+
+  @@index([credentialId])
+  @@index([expiresAt])
+}
+
 // ---------------------------------------------------------------------------
 // Projects and intake
 // ---------------------------------------------------------------------------

@@ -14,13 +14,16 @@ in that milestone, `—` = not yet covered.
 | Status transitions (actor-scoped) | `tests/unit/status.test.ts` | P0 |
 | AI structured-output validation | `tests/unit/ai-schemas.test.ts` | P0 |
 | Seed catalog integrity (40 products) | `tests/unit/seed-products.test.ts` | P0 |
-| Authorization helpers | — | M1 |
+| Password hashing + session tokens | `tests/unit/auth-crypto.test.ts` | M1 ✓ |
+| Log redaction (no tokens in logs) | `tests/unit/log.test.ts` | M1 ✓ |
+| Authorization helpers | e2e + integration (see below) | M1 ✓ |
 | Idempotency | — | M8 |
 | Deletion logic | — | M12 |
 
 ## Integration coverage (real PostgreSQL)
 
-User synchronization (M1), project ownership (M2), project creation (M2),
+User synchronization (M1 ✓ — `tests/integration/user-sync.test.ts`:
+idempotency, concurrency, email resync, role immunity), project ownership (M2), project creation (M2),
 image access (M3), submission (M4), admin review (M5), product catalog (M6),
 recommendation generation (M8), plan approval (M8), sharing (M12),
 deletion (M12).
@@ -41,7 +44,7 @@ deletion (M12).
 | 2 | User changes image ID | M3 |
 | 3 | User uploads renamed non-image file | M3 |
 | 4 | User uploads oversized image | M3 |
-| 5 | Normal user visits admin route | M1 |
+| 5 | Normal user visits admin route | M1 ✓ (e2e: 404, desktop + mobile) |
 | 6 | AI recommends drilling product when no-drilling set | M8 (engine gate: P0 `eligibility.test.ts`) |
 | 7 | AI returns malformed JSON | M8 (parser: P0 `ai-schemas.test.ts`) |
 | 8 | AI returns over-budget bundle | M8 (validator: P0 `bundle.test.ts`) |
@@ -55,7 +58,7 @@ deletion (M12).
 | 16 | External product URL invalid | M6 |
 | 17 | Product price changes after publication | M11 (snapshot: P0) |
 | 18 | Visualization fails while plan succeeds | M10 |
-| 19 | User self-assigns admin role | M1 |
+| 19 | User self-assigns admin role | M1 ✓ (integration: role immune to identity payload; no role-granting surface exists) |
 | 20 | Public serializer exposes original room image | M12 |
 
 ## Deliberate seed-data fixtures

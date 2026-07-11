@@ -2,6 +2,7 @@
 // boundary schema, then upserts by slug. Run via `npm run db:seed`
 // (or automatically after `prisma migrate dev` / `prisma migrate reset`).
 
+import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { SEED_PRODUCTS } from "../src/lib/catalog/seed-products";
