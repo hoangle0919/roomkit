@@ -23,7 +23,9 @@ in that milestone, `—` = not yet covered.
 ## Integration coverage (real PostgreSQL)
 
 User synchronization (M1 ✓ — `tests/integration/user-sync.test.ts`:
-idempotency, concurrency, email resync, role immunity), project ownership (M2), project creation (M2),
+idempotency, concurrency, email resync, role immunity), project ownership
+(M2 ✓ — `tests/integration/projects.test.ts`: cross-user reads/writes blocked,
+DRAFT-only wizard edits, list scoping), project creation (M2 ✓ — e2e wizard), project creation (M2),
 image access (M3), submission (M4), admin review (M5), product catalog (M6),
 recommendation generation (M8), plan approval (M8), sharing (M12),
 deletion (M12).
@@ -40,7 +42,7 @@ deletion (M12).
 
 | # | Scenario | Milestone |
 |---|----------|-----------|
-| 1 | User changes project ID in URL | M2 |
+| 1 | User changes project ID in URL | M2 ✓ (e2e: cross-user 404; integration: ownership-scoped reads/writes) |
 | 2 | User changes image ID | M3 |
 | 3 | User uploads renamed non-image file | M3 |
 | 4 | User uploads oversized image | M3 |

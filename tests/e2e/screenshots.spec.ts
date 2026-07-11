@@ -34,3 +34,40 @@ test("capture core auth flow", async ({ page }, testInfo) => {
   ).toBeVisible();
   await page.screenshot({ path: `${DIR}/m1-dashboard-${tag}.png` });
 });
+
+test("capture wizard flow", async ({ page }, testInfo) => {
+  const tag = testInfo.project.name;
+  const email = `shot-w-${Date.now()}@example.com`;
+
+  await page.goto("/sign-up");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill("screenshot-pass-1");
+  await page.getByRole("button", { name: /create account/i }).click();
+  await page.waitForURL("**/dashboard");
+
+  await page.goto("/projects/new");
+  await page.getByLabel(/project name/i).fill("Dorm refresh");
+  await page.getByRole("radio", { name: /dorm room/i }).check();
+  await page.screenshot({ path: `${DIR}/m2-new-project-${tag}.png` });
+  await page.getByRole("button", { name: /create project/i }).click();
+  await page.waitForURL("**/edit/budget");
+  await page.getByLabel(/total budget/i).fill("300");
+  await page.getByRole("button", { name: /save & continue/i }).click();
+  await page.waitForURL("**/edit/dimensions");
+  await page.getByLabel(/width/i).fill("300");
+  await page.getByLabel(/length/i).fill("400");
+  await page.getByLabel(/ceiling height/i).fill("250");
+  await page.getByRole("button", { name: /save & continue/i }).click();
+  await page.waitForURL("**/edit/style");
+  await page.getByRole("checkbox", { name: /japandi/i }).check();
+  await page.screenshot({ path: `${DIR}/m2-style-step-${tag}.png`, fullPage: true });
+  await page.getByRole("button", { name: /save & continue/i }).click();
+  await page.waitForURL("**/edit/details");
+  await page.getByRole("checkbox", { name: /no drilling/i }).check();
+  await page.getByRole("checkbox", { name: /better lighting/i }).check();
+  await page.getByRole("button", { name: /save & continue/i }).click();
+  await page.waitForURL("**/edit/review");
+  await page.screenshot({ path: `${DIR}/m2-review-${tag}.png`, fullPage: true });
+  await page.goto("/dashboard");
+  await page.screenshot({ path: `${DIR}/m2-dashboard-${tag}.png` });
+});
