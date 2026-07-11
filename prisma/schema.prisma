@@ -1,0 +1,510 @@
+// ROOMKIT data model — Phase 0.
+// Money is integer cents. Physical dimensions are integer centimeters.
+// Application role lives here (PostgreSQL), never in auth-provider metadata.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Identity
+// ---------------------------------------------------------------------------
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+model User {
+  id        String   @id @default(cuid())
+  // Identifier issued by the auth provider (Supabase user id, or the local
+  // dev provider's id). Role is intentionally NOT derived from the provider.
+  authId    String   @unique
+  email     String   @unique
+  role      UserRole @default(USER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  projects   Project[]
+  auditLogs  AuditLog[]
+  adminNotes AdminNote[]
+  feedback   Feedback[]
+
+  @@index([email])
+}
+
+// ---------------------------------------------------------------------------
+// Projects and intake
+// ---------------------------------------------------------------------------
+
+enum RoomType {
+  BEDROOM
+  DORM_ROOM
+  STUDY_CORNER
+  LIVING_ROOM
+  SHARED_BEDROOM
+}
+
+enum StylePreference {
+  WARM_MINIMAL
+  DARK_AMBIENT
+  JAPANDI
+  SOFT_MODERN
+  COZY_STUDENT
+  CLEAN_NEUTRAL
+}
+
+enum Restriction {
+  NO_DRILLING
+  NO_PAINTING
+  NO_ADHESIVE
+  LIMITED_OUTLETS
+  PRESERVE_FURNITURE
+  SHARED_ROOM
+  TEMPORARY_LEASE
+  NO_FLOOR_LAMPS
+  NO_WALL_MOUNTED
+}
+
+enum Priority {
+  BETTER_LIGHTING
+  BETTER_STUDY_SETUP
+  MORE_STORAGE
+  VISUAL_WARMTH
+  CABLE_MANAGEMENT
+  BETTER_SLEEP
+  BETTER_VIDEO_CALL_BACKGROUND
+}
+
+enum ProjectStatus {
+  DRAFT
+  SUBMITTED
+  PROCESSING
+  NEEDS_INFO
+  NEEDS_REVIEW
+  APPROVED
+  DELIVERED
+  FAILED
+  ARCHIVED
+}
+
+model Project {
+  id      String        @id @default(cuid())
+  ownerId String
+  owner   User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  status  ProjectStatus @default(DRAFT)
+  // Monotonic version, bumped on each resubmission; generation runs and plans
+  // reference the version they were produced from.
+  version Int           @default(1)
+
+  name     String
+  roomType RoomType?
+
+  budgetCents Int?
+  currency    String @default("USD")
+
+  roomWidthCm  Int?
+  roomLengthCm Int?
+  roomHeightCm Int?
+
+  styles           StylePreference[]
+  colorPreferences String[]
+  restrictions     Restriction[]
+  priorities       Priority[]
+  // Array of { label: string, slot?: string } — furniture the user keeps.
+  retainedFurniture Json @default("[]")
+  notes             String?
+
+  // Immutable copy of the intake captured at submission time.
+  submittedSnapshot Json?
+  submittedAt       DateTime?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  images         ProjectImage[]
+  plans          RoomPlan[]
+  generationRuns GenerationRun[]
+  shareLinks     ShareLink[]
+  auditLogs      AuditLog[]
+  adminNotes     AdminNote[]
+  jobs           Job[]
+
+  @@index([ownerId, status])
+  @@index([status, updatedAt])
+}
+
+enum ImageStatus {
+  UPLOADING
+  READY
+  FAILED
+  DELETED
+}
+
+model ProjectImage {
+  id        String      @id @default(cuid())
+  projectId String
+  project   Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  status    ImageStatus @default(UPLOADING)
+
+  // Private storage key — never a public URL. Access goes through
+  // short-lived signed URLs minted server-side after an ownership check.
+  objectKey    String  @unique
+  thumbnailKey String?
+
+  originalFilename String?
+  mimeType         String
+  sizeBytes        Int
+  pixelWidth       Int?
+  pixelHeight      Int?
+  checksumSha256   String?
+
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
+
+  @@index([projectId])
+}
+
+// ---------------------------------------------------------------------------
+// Product catalog
+// ---------------------------------------------------------------------------
+
+enum ProductCategory {
+  LIGHTING
+  RUG
+  CURTAIN
+  BEDDING
+  TEXTILE
+  STORAGE
+  DESK_ACCESSORY
+  CABLE_MANAGEMENT
+  DECOR
+  MIRROR
+  PLANT
+  FURNITURE
+  POWER
+}
+
+enum InstallationType {
+  FREESTANDING
+  TABLETOP
+  PLUG_IN
+  TENSION_MOUNTED
+  ADHESIVE_MOUNTED
+  CLAMP_MOUNTED
+  WALL_MOUNTED
+  LEANING
+  LAY_FLAT
+}
+
+enum StockStatus {
+  IN_STOCK
+  LOW_STOCK
+  OUT_OF_STOCK
+  DISCONTINUED
+}
+
+model Product {
+  id     String          @id @default(cuid())
+  slug   String          @unique
+  name   String
+  active Boolean         @default(true)
+
+  category         ProductCategory
+  installationType InstallationType
+
+  priceCents Int
+  currency   String @default("USD")
+
+  widthCm  Int?
+  depthCm  Int?
+  heightCm Int?
+
+  styleTags StylePreference[]
+  roomTags  RoomType[]
+  // Which user priorities this product serves (Priority enum values).
+  functionTags Priority[]
+  colorTags    String[]
+
+  requiresDrilling Boolean @default(false)
+  requiresAdhesive Boolean @default(false)
+  isWallMounted    Boolean @default(false)
+  isFloorLamp      Boolean @default(false)
+  outletsRequired  Int     @default(0)
+
+  // Occupies a furniture slot (e.g. "desk", "shelf", "chair") — used to
+  // detect conflicts with retained furniture.
+  furnitureSlot String?
+
+  stockStatus          StockStatus @default(IN_STOCK)
+  estimatedShippingDays Int?
+  merchant             String
+  productUrl           String
+  imageUrl             String?
+  description          String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  bundleItems  BundleItem[]
+  alternatives ProductAlternative[] @relation("ProductAlternatives")
+  alternativeOf ProductAlternative[] @relation("AlternativeProducts")
+
+  @@index([category, active])
+  @@index([stockStatus])
+}
+
+model ProductAlternative {
+  id            String  @id @default(cuid())
+  productId     String
+  product       Product @relation("ProductAlternatives", fields: [productId], references: [id], onDelete: Cascade)
+  alternativeId String
+  alternative   Product @relation("AlternativeProducts", fields: [alternativeId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, alternativeId])
+}
+
+// ---------------------------------------------------------------------------
+// Plans and bundles
+// ---------------------------------------------------------------------------
+
+enum PlanTier {
+  STANDARD
+  LOWER_BUDGET
+  UPGRADED
+}
+
+enum PlanStatus {
+  DRAFT
+  IN_REVIEW
+  APPROVED
+  PUBLISHED
+  SUPERSEDED
+  REJECTED
+}
+
+model RoomPlan {
+  id        String     @id @default(cuid())
+  projectId String
+  project   Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tier      PlanTier   @default(STANDARD)
+  status    PlanStatus @default(DRAFT)
+  // Project.version this plan was generated from.
+  projectVersion Int
+  // Monotonic per project+tier; published versions are immutable.
+  planVersion    Int    @default(1)
+
+  conceptTitle String?
+  summary      String?
+  // Structured, schema-validated plan content (palette, lighting plan,
+  // layout plan, placements, installation steps, warnings).
+  content Json?
+
+  totalCents           Int?
+  remainingBudgetCents Int?
+
+  visualizationKey    String?
+  visualizationStatus String?
+
+  provider      String?
+  model         String?
+  promptVersion String?
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  publishedAt DateTime?
+
+  items BundleItem[]
+
+  @@unique([projectId, tier, planVersion])
+  @@index([projectId, status])
+}
+
+enum BundleItemRole {
+  ESSENTIAL
+  OPTIONAL
+}
+
+model BundleItem {
+  id        String   @id @default(cuid())
+  planId    String
+  plan      RoomPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+
+  role     BundleItemRole @default(ESSENTIAL)
+  quantity Int            @default(1)
+  // Price captured when the item entered the bundle; later catalog price
+  // changes never mutate a published plan.
+  priceSnapshotCents Int
+  // Marked by the user as already owned — excluded from totals, kept in plan.
+  alreadyOwned Boolean @default(false)
+
+  placement String?
+  rationale String?
+  // Items sharing a group are alternatives for the same slot.
+  alternativeGroup String?
+  sortOrder        Int    @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([planId])
+}
+
+// ---------------------------------------------------------------------------
+// Generation pipeline
+// ---------------------------------------------------------------------------
+
+enum GenerationStage {
+  INPUT_NORMALIZATION
+  ROOM_ANALYSIS
+  DESIGN_STRATEGY
+  PRODUCT_FILTERING
+  PRODUCT_SELECTION
+  PLAN_GENERATION
+  CONSTRAINT_VALIDATION
+  VISUALIZATION_PROMPT
+  VISUALIZATION_RENDER
+  HUMAN_REVIEW
+}
+
+enum GenerationRunStatus {
+  PENDING
+  RUNNING
+  SUCCEEDED
+  FAILED
+  SKIPPED
+  CANCELLED
+}
+
+model GenerationRun {
+  id        String          @id @default(cuid())
+  projectId String
+  project   Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  stage     GenerationStage
+  status    GenerationRunStatus @default(PENDING)
+
+  // stage + projectVersion + attempt-independent key; duplicate requests
+  // with the same key must not run twice.
+  idempotencyKey String @unique
+  projectVersion Int
+
+  provider      String
+  model         String?
+  promptVersion String?
+
+  input  Json
+  output Json?
+  error  String?
+
+  attemptCount Int       @default(0)
+  startedAt    DateTime?
+  completedAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([projectId, stage])
+  @@index([status])
+}
+
+// ---------------------------------------------------------------------------
+// Durable jobs (PostgreSQL-backed; synchronous execution in local mock mode)
+// ---------------------------------------------------------------------------
+
+enum JobStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+model Job {
+  id        String    @id @default(cuid())
+  type      String
+  status    JobStatus @default(QUEUED)
+  projectId String?
+  project   Project?  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  idempotencyKey String  @unique
+  payload        Json
+  result         Json?
+  error          String?
+
+  attemptCount Int       @default(0)
+  maxAttempts  Int       @default(3)
+  runAfter     DateTime  @default(now())
+  lockedAt     DateTime?
+  lockedBy     String?
+  startedAt    DateTime?
+  completedAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([status, runAfter])
+  @@index([projectId])
+}
+
+// ---------------------------------------------------------------------------
+// Sharing, audit, feedback
+// ---------------------------------------------------------------------------
+
+model ShareLink {
+  id        String    @id @default(cuid())
+  projectId String
+  project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  // SHA-256 of the share token; the raw token is shown once and never stored.
+  tokenHash String    @unique
+  createdAt DateTime  @default(now())
+  revokedAt DateTime?
+  viewCount Int       @default(0)
+
+  @@index([projectId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  // Nullable: system actions have no acting user.
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  action   String
+  // e.g. status transitions: { from, to }, image access: { imageId }
+  detail   Json?
+  createdAt DateTime @default(now())
+
+  @@index([projectId, createdAt])
+  @@index([action, createdAt])
+}
+
+model AdminNote {
+  id        String  @id @default(cuid())
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User    @relation(fields: [authorId], references: [id])
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([projectId, createdAt])
+}
+
+model Feedback {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  projectId String?
+  rating    Int?
+  body      String?
+  createdAt DateTime @default(now())
+}

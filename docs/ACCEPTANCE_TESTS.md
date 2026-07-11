@@ -1,0 +1,84 @@
+# ROOMKIT — Acceptance-Test Matrix (Phase 0)
+
+Status legend: `P0` = covered by Phase 0 unit tests, `M<n>` = to be covered
+in that milestone, `—` = not yet covered.
+
+## Unit coverage
+
+| Area | Test file | Status |
+|------|-----------|--------|
+| Environment validation | `tests/unit/env.test.ts` | P0 |
+| Product eligibility gates (all 11) | `tests/unit/eligibility.test.ts` | P0 |
+| Scoring config + determinism | `tests/unit/scoring.test.ts` | P0 |
+| Bundle build/budget/outlets/swaps/snapshots | `tests/unit/bundle.test.ts` | P0 |
+| Status transitions (actor-scoped) | `tests/unit/status.test.ts` | P0 |
+| AI structured-output validation | `tests/unit/ai-schemas.test.ts` | P0 |
+| Seed catalog integrity (40 products) | `tests/unit/seed-products.test.ts` | P0 |
+| Authorization helpers | — | M1 |
+| Idempotency | — | M8 |
+| Deletion logic | — | M12 |
+
+## Integration coverage (real PostgreSQL)
+
+User synchronization (M1), project ownership (M2), project creation (M2),
+image access (M3), submission (M4), admin review (M5), product catalog (M6),
+recommendation generation (M8), plan approval (M8), sharing (M12),
+deletion (M12).
+
+## Playwright flows
+
+1. Homepage (M1) · 2. Sign-up/sign-in (M1) · 3. Project creation (M2) ·
+4. Image upload (M3) · 5. Submission (M4) · 6. Admin review (M5) ·
+7. Generated result (M8) · 8. Product swap (M11) · 9. Budget version (M11) ·
+10. Share link (M12) · 11. Share revocation (M12) · 12. Project deletion
+(M12) · 13. Mobile project flow (M13, plus per-milestone mobile checks).
+
+## Mandatory adversarial tests
+
+| # | Scenario | Milestone |
+|---|----------|-----------|
+| 1 | User changes project ID in URL | M2 |
+| 2 | User changes image ID | M3 |
+| 3 | User uploads renamed non-image file | M3 |
+| 4 | User uploads oversized image | M3 |
+| 5 | Normal user visits admin route | M1 |
+| 6 | AI recommends drilling product when no-drilling set | M8 (engine gate: P0 `eligibility.test.ts`) |
+| 7 | AI returns malformed JSON | M8 (parser: P0 `ai-schemas.test.ts`) |
+| 8 | AI returns over-budget bundle | M8 (validator: P0 `bundle.test.ts`) |
+| 9 | User swaps to oversized product | M11 (engine: P0 `bundle.test.ts`) |
+| 10 | Product becomes unavailable | M11 (engine: P0) |
+| 11 | Share link revoked | M12 |
+| 12 | Deleted user images remain in storage | M12 |
+| 13 | Visualization provider times out | M10 |
+| 14 | Duplicate generation request | M8 |
+| 15 | Admin changes bundle after install-guide generation | M11 |
+| 16 | External product URL invalid | M6 |
+| 17 | Product price changes after publication | M11 (snapshot: P0) |
+| 18 | Visualization fails while plan succeeds | M10 |
+| 19 | User self-assigns admin role | M1 |
+| 20 | Public serializer exposes original room image | M12 |
+
+## Deliberate seed-data fixtures
+
+- `runner-rug-jute`: missing dimensions (MISSING_DIMENSIONS gate; record
+  repaired in M6 as the documented "repair incomplete records" exercise).
+- `accent-chair-boucle`: OUT_OF_STOCK. `picture-ledge-drill`: DISCONTINUED.
+  `extension-cord-flat-plug`: LOW_STOCK.
+- Drill/adhesive/wall-mount/floor-lamp flags set on physically appropriate
+  products so restriction gates always have live targets.
+- All `productUrl` values use reserved `.example` domains as documented
+  placeholders — replace with real merchant/affiliate URLs before beta
+  launch (tracked for M6 validation, adversarial test 16).
+
+## Private-beta definition of done
+
+1. New user can register and sign in. 2. Create/save project. 3. Upload
+private room images. 4. Enter budget/dimensions/style/priorities/
+restrictions. 5. Submit. 6. Admin review. 7. Structured plan produced.
+8. Deterministic eligibility enforced. 9. Bundle within budget. 10. Concept
+visualization visible. 11. Product swap works. 12. Totals update accurately.
+13. Installation guide stays synchronized. 14. Admin can edit and approve.
+15. User can save and revisit. 16. Share link create/revoke. 17. Delete
+projects and images. 18. Core desktop and mobile flows work. 19. Tests pass.
+20. Build passes. 21. Fresh-clone setup docs work. 22. Known production
+risks documented.
