@@ -122,13 +122,16 @@ test.describe("admin review queue", () => {
     await expect(page.getByText("v2")).toBeVisible();
     await expect(page.getByText(/from your reviewer/i)).not.toBeVisible();
 
-    // Admin starts processing v2.
+    // Admin starts processing v2 — the inline mock pipeline completes
+    // synchronously, so the project lands in the review queue.
     await adminPage.goto(`/admin/projects/${projectId}`);
-    await expect(adminPage.getByText("v2")).toBeVisible();
+    await expect(adminPage.getByText("v2", { exact: true })).toBeVisible();
     await adminPage
       .getByRole("button", { name: /start processing/i })
       .click();
-    await expect(adminPage.getByText("PROCESSING")).toBeVisible();
+    await expect(adminPage.getByText("NEEDS REVIEW")).toBeVisible({
+      timeout: 30_000,
+    });
 
     await adminContext.close();
   });
@@ -139,5 +142,61 @@ test.describe("admin review queue", () => {
     await signUp(page, uniqueEmail("nosy"));
     const queueResponse = await page.goto("/admin/projects");
     expect(queueResponse?.status()).toBe(404);
+  });
+});
+
+test.describe("generation pipeline (mock providers)", () => {
+  test("start processing runs the pipeline and shows plans for review", async ({
+    page,
+    browser,
+  }) => {
+    test.setTimeout(120_000);
+
+    const userEmail = uniqueEmail("gen-user");
+    await signUp(page, userEmail);
+    const projectName = `Generation run ${Date.now()}`;
+    const projectId = await submitCompleteProject(page, projectName);
+
+    const adminContext = await browser.newContext();
+    const adminPage = await makeAdmin(adminContext, uniqueEmail("gen-admin"));
+    await adminPage.goto(`/admin/projects/${projectId}`);
+    await adminPage.getByRole("button", { name: /start processing/i }).click();
+
+    // Inline mock pipeline completes synchronously; page revalidates.
+    await expect(adminPage.getByText("NEEDS REVIEW")).toBeVisible({
+      timeout: 30_000,
+    });
+    await adminPage.reload();
+
+    // All nine stages recorded as succeeded.
+    for (const stage of [
+      "input normalization",
+      "room analysis",
+      "design strategy",
+      "product filtering",
+      "product selection",
+      "plan generation",
+      "constraint validation",
+      "visualization prompt",
+      "human review",
+    ]) {
+      await expect(adminPage.getByText(stage, { exact: true })).toBeVisible();
+    }
+
+    // Tiered plans with items and totals.
+    await expect(adminPage.getByText(/standard plan/i)).toBeVisible();
+    await expect(adminPage.getByText(/lower budget plan/i)).toBeVisible();
+    await adminPage.getByText(/standard plan/i).click();
+    await expect(
+      adminPage.locator("details", { hasText: /standard plan/i }).getByText(/\$\d+\.\d{2} · essential/i).first(),
+    ).toBeVisible();
+
+    // Approve → user sees APPROVED.
+    await adminPage.getByRole("button", { name: /^approve$/i }).click();
+    await expect(adminPage.getByText("APPROVED", { exact: true })).toBeVisible();
+
+    await page.goto(`/projects/${projectId}`);
+    await expect(page.getByText("APPROVED", { exact: true })).toBeVisible();
+    await adminContext.close();
   });
 });

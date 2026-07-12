@@ -49,6 +49,23 @@ export default async function AdminProjectPage({
   });
   if (!project) notFound();
 
+  const [generationRuns, plans] = await Promise.all([
+    prisma.generationRun.findMany({
+      where: { projectId: project.id, projectVersion: project.version },
+      orderBy: { createdAt: "asc" },
+    }),
+    prisma.roomPlan.findMany({
+      where: { projectId: project.id, projectVersion: project.version },
+      orderBy: [{ tier: "asc" }, { planVersion: "desc" }],
+      include: {
+        items: {
+          orderBy: { sortOrder: "asc" },
+          include: { product: { select: { name: true } } },
+        },
+      },
+    }),
+  ]);
+
   const status = project.status as ProjectStatus;
   const allowed = allowedTransitions(status, "ADMIN");
   const retained = Array.isArray(project.retainedFurniture)
@@ -202,13 +219,100 @@ export default async function AdminProjectPage({
           </section>
 
           <section aria-label="Generation" className="mt-10">
-            <h2 className="font-display text-xl font-semibold">Generation</h2>
-            <p className="mt-3 rounded-lg border border-dashed border-border bg-surface px-4 py-6 text-sm text-muted">
-              The recommendation and visualization pipeline arrives in
-              Milestones 6–10. Once live, this section shows each generation
-              stage, its structured output, and constraint-validation results
-              for this project version.
-            </p>
+            <h2 className="font-display text-xl font-semibold">
+              Generation
+              <span className="ml-2 text-sm font-normal text-muted">
+                v{project.version}
+              </span>
+            </h2>
+            {generationRuns.length === 0 ? (
+              <p className="mt-3 rounded-lg border border-dashed border-border bg-surface px-4 py-6 text-sm text-muted">
+                No generation runs yet — use “Start processing” to run the
+                pipeline for this version. With mock providers this completes
+                in seconds.
+              </p>
+            ) : (
+              <ol className="mt-4 space-y-1.5 text-sm">
+                {generationRuns.map((run) => (
+                  <li
+                    key={run.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-4 py-2.5"
+                  >
+                    <span className="font-mono text-xs">
+                      {run.stage.toLowerCase().replace(/_/g, " ")}
+                    </span>
+                    <span className="flex items-center gap-3 text-xs text-muted">
+                      <span>
+                        {run.provider}
+                        {run.model ? ` · ${run.model}` : ""}
+                        {run.attemptCount > 1
+                          ? ` · attempt ${run.attemptCount}`
+                          : ""}
+                      </span>
+                      <span
+                        className={
+                          run.status === "SUCCEEDED"
+                            ? "text-success"
+                            : run.status === "FAILED"
+                              ? "text-danger"
+                              : ""
+                        }
+                      >
+                        {run.status.toLowerCase()}
+                      </span>
+                    </span>
+                    {run.error ? (
+                      <span className="w-full text-xs text-danger">
+                        {run.error}
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ol>
+            )}
+
+            {plans.length > 0 ? (
+              <div className="mt-6 space-y-4">
+                {plans.map((plan) => (
+                  <details
+                    key={plan.id}
+                    className="rounded-xl border border-border bg-surface px-4 py-3"
+                  >
+                    <summary className="cursor-pointer text-sm font-medium">
+                      {plan.tier.replace(/_/g, " ").toLowerCase()} plan · $
+                      {((plan.totalCents ?? 0) / 100).toFixed(2)} ·{" "}
+                      {plan.items.length} items · v{plan.planVersion}
+                      <span className="ml-2 text-xs text-muted">
+                        {plan.conceptTitle}
+                      </span>
+                    </summary>
+                    <ul className="mt-3 space-y-2 text-sm">
+                      {plan.items.map((item) => (
+                        <li
+                          key={item.id}
+                          className="rounded-lg border border-border bg-background px-3 py-2"
+                        >
+                          <span className="flex items-center justify-between gap-2">
+                            <span className="font-medium">
+                              {item.product.name}
+                            </span>
+                            <span className="whitespace-nowrap text-xs text-muted">
+                              ${(item.priceSnapshotCents / 100).toFixed(2)} ·{" "}
+                              {item.role.toLowerCase()}
+                            </span>
+                          </span>
+                          {item.placement ? (
+                            <span className="mt-1 block text-xs text-muted">
+                              {item.placement}
+                            </span>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ))}
+              </div>
+            ) : null}
           </section>
         </div>
 

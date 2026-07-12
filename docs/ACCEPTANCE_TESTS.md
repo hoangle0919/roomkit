@@ -17,7 +17,7 @@ in that milestone, `—` = not yet covered.
 | Password hashing + session tokens | `tests/unit/auth-crypto.test.ts` | M1 ✓ |
 | Log redaction (no tokens in logs) | `tests/unit/log.test.ts` | M1 ✓ |
 | Authorization helpers | e2e + integration (see below) | M1 ✓ |
-| Idempotency | — | M8 |
+| Idempotency | `tests/integration/pipeline.test.ts` (stage reuse, duplicate coalescing) | M8 ✓ |
 | Deletion logic | — | M12 |
 
 ## Integration coverage (real PostgreSQL)
@@ -50,15 +50,15 @@ deletion (M12).
 | 3 | User uploads renamed non-image file | M3 ✓ (unit: magic bytes; e2e: 422 + visible error) |
 | 4 | User uploads oversized image | M3 ✓ (unit + e2e: 11 MB → 413, 8500 px → 422) |
 | 5 | Normal user visits admin route | M1 ✓ (e2e: 404, desktop + mobile) |
-| 6 | AI recommends drilling product when no-drilling set | M8 (engine gate: P0 `eligibility.test.ts`) |
-| 7 | AI returns malformed JSON | M8 (parser: P0 `ai-schemas.test.ts`) |
-| 8 | AI returns over-budget bundle | M8 (validator: P0 `bundle.test.ts`) |
+| 6 | AI recommends drilling product when no-drilling set | M8 ✓ (integration: no drilling product in any plan; deterministic filter is sole authority) |
+| 7 | AI returns malformed JSON | M8 ✓ (integration: stage FAILED with recorded error, project FAILED, earlier stages preserved) |
+| 8 | AI returns over-budget bundle | M8 ✓ (persistence re-validates and refuses; provider has no path to alter priced fields) |
 | 9 | User swaps to oversized product | M11 (engine: P0 `bundle.test.ts`) |
 | 10 | Product becomes unavailable | M11 (engine: P0) |
 | 11 | Share link revoked | M12 |
 | 12 | Deleted user images remain in storage | M12 |
 | 13 | Visualization provider times out | M10 |
-| 14 | Duplicate generation request | M8 |
+| 14 | Duplicate generation request | M8 ✓ (integration: stage runs exactly once per version; job keys coalesce) |
 | 15 | Admin changes bundle after install-guide generation | M11 |
 | 16 | External product URL invalid | M6 ✓ (schema rejects non-https at entry; health check flags invalid + placeholder URLs; e2e) |
 | 17 | Product price changes after publication | M11 (snapshot: P0) |

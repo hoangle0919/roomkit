@@ -11,6 +11,7 @@ import { prisma } from "@/lib/db";
 import type { ProjectStatus } from "@/lib/domain/enums";
 import { PROJECT_STATUSES } from "@/lib/domain/enums";
 import { log } from "@/lib/log";
+import { enqueueGeneration } from "@/lib/pipeline/job";
 import { canTransition } from "@/lib/projects/status";
 import { applyTransition } from "@/lib/projects/transitions";
 
@@ -71,6 +72,25 @@ export async function adminTransitionAction(
       where: { id: projectId },
       data: { needsInfoMessage: message },
     });
+  }
+
+  // Moving into PROCESSING kicks off (or resumes) the generation pipeline.
+  // Inline mode runs it synchronously; failures land the project in FAILED
+  // with every stage recorded, so the admin sees exactly what broke.
+  if (to === "PROCESSING") {
+    try {
+      await enqueueGeneration(projectId, project.version);
+    } catch (error) {
+      log.error("generation.failed", {
+        projectId,
+        message: error instanceof Error ? error.message : String(error),
+      });
+      revalidatePath(`/admin/projects/${projectId}`);
+      return {
+        error:
+          "Generation failed — the project is marked FAILED and each stage's error is recorded below.",
+      };
+    }
   }
 
   log.info("admin.transition", { projectId, to });
