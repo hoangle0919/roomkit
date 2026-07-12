@@ -183,6 +183,13 @@ test.describe("generation pipeline (mock providers)", () => {
       await expect(adminPage.getByText(stage, { exact: true })).toBeVisible();
     }
 
+    // Concept visualization renders through a signed URL with the honest label.
+    await expect(
+      adminPage.getByText(/AI concept visualization — not an exact guarantee/i),
+    ).toBeVisible();
+    const viz = adminPage.locator('img[src*="/api/plans/"]');
+    await expect(viz).toBeVisible();
+
     // Tiered plans with items and totals.
     await expect(adminPage.getByText(/standard plan/i)).toBeVisible();
     await expect(adminPage.getByText(/lower budget plan/i)).toBeVisible();

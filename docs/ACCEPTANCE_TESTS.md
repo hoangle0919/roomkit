@@ -57,12 +57,12 @@ deletion (M12).
 | 10 | Product becomes unavailable | M11 (engine: P0) |
 | 11 | Share link revoked | M12 |
 | 12 | Deleted user images remain in storage | M12 |
-| 13 | Visualization provider times out | M10 |
+| 13 | Visualization provider times out | M10 ✓ (integration: stage FAILED with timeout error, plan intact, review proceeds) |
 | 14 | Duplicate generation request | M8 ✓ (integration: stage runs exactly once per version; job keys coalesce) |
 | 15 | Admin changes bundle after install-guide generation | M11 |
 | 16 | External product URL invalid | M6 ✓ (schema rejects non-https at entry; health check flags invalid + placeholder URLs; e2e) |
 | 17 | Product price changes after publication | M11 (snapshot: P0) |
-| 18 | Visualization fails while plan succeeds | M10 |
+| 18 | Visualization fails while plan succeeds | M10 ✓ (integration: failed render never destroys the validated plan) |
 | 19 | User self-assigns admin role | M1 ✓ (integration: role immune to identity payload; no role-granting surface exists) |
 | 20 | Public serializer exposes original room image | M12 |
 

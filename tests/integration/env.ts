@@ -13,5 +13,7 @@ process.env.DATABASE_URL = url;
 process.env.AUTH_PROVIDER = "local";
 process.env.AUTH_SECRET ??= "integration-test-secret-0123456789abcdef";
 process.env.AI_PROVIDER = "mock";
+process.env.IMAGE_PROVIDER = "mock";
 process.env.STORAGE_PROVIDER = "local";
+process.env.STORAGE_LOCAL_ROOT = "./storage/.integration";
 process.env.JOB_RUNNER = "inline";

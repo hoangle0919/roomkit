@@ -339,8 +339,11 @@ model RoomPlan {
   totalCents           Int?
   remainingBudgetCents Int?
 
-  visualizationKey    String?
-  visualizationStatus String?
+  visualizationKey           String?
+  visualizationStatus        String?
+  visualizationProvider      String?
+  visualizationModel         String?
+  visualizationPromptVersion String?
 
   provider      String?
   model         String?

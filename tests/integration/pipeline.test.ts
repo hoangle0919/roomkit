@@ -41,15 +41,25 @@ async function makeProcessingProject() {
       restrictions: ["NO_DRILLING"],
     },
   });
+  const objectKey = `projects/${project.id}/images/x/original.jpg`;
   await prisma.projectImage.create({
     data: {
       projectId: project.id,
       status: "READY",
-      objectKey: `projects/${project.id}/images/x/original.jpg`,
+      objectKey,
       mimeType: "image/jpeg",
       sizeBytes: 1000,
     },
   });
+  // Real bytes behind the snapshot image so the mock renderer can work.
+  const sharp = (await import("sharp")).default;
+  const { storageProvider } = await import("@/lib/storage");
+  const photo = await sharp({
+    create: { width: 640, height: 480, channels: 3, background: "#cbb9a2" },
+  })
+    .jpeg()
+    .toBuffer();
+  await storageProvider().put(objectKey, photo, "image/jpeg");
   const snapshot = await buildSubmissionSnapshot(project, 1);
   return prisma.project.update({
     where: { id: project.id },
@@ -93,6 +103,7 @@ describe("generation pipeline", () => {
       "PLAN_GENERATION",
       "CONSTRAINT_VALIDATION",
       "VISUALIZATION_PROMPT",
+      "VISUALIZATION_RENDER",
       "HUMAN_REVIEW",
     ]);
     for (const run of runs) {
@@ -234,5 +245,100 @@ describe("generation pipeline", () => {
     for (const item of items) {
       expect(item.product.requiresDrilling, item.product.slug).toBe(false);
     }
+  });
+});
+
+describe("visualization stage isolation (adversarial 13 and 18)", () => {
+  it("renders a concept for the plans on the happy path", async () => {
+    const sharp = (await import("sharp")).default;
+    const { storageProvider } = await import("@/lib/storage");
+    const project = await makeProcessingProject();
+    // Give the snapshot image real bytes so the mock renderer can work.
+    const snapshot = (
+      await prisma.project.findUniqueOrThrow({ where: { id: project.id } })
+    ).submittedSnapshot as { images: { objectKey: string }[] };
+    const photo = await sharp({
+      create: { width: 640, height: 480, channels: 3, background: "#cbb9a2" },
+    })
+      .jpeg()
+      .toBuffer();
+    await storageProvider().put(
+      snapshot.images[0].objectKey,
+      photo,
+      "image/jpeg",
+    );
+
+    await runGenerationPipeline(project.id);
+
+    const renderRun = await prisma.generationRun.findFirstOrThrow({
+      where: { projectId: project.id, stage: "VISUALIZATION_RENDER" },
+    });
+    expect(renderRun.status).toBe("SUCCEEDED");
+    const plan = await prisma.roomPlan.findFirstOrThrow({
+      where: { projectId: project.id, tier: "STANDARD" },
+    });
+    expect(plan.visualizationStatus).toBe("SUCCEEDED");
+    expect(plan.visualizationKey).toContain("/visualizations/");
+    expect(plan.visualizationProvider).toBe("mock");
+    // Original untouched.
+    const original = await storageProvider().get(snapshot.images[0].objectKey);
+    expect(original?.data.equals(photo)).toBe(true);
+  });
+
+  it("a timed-out render fails the stage but never the plan (13)", async () => {
+    const project = await makeProcessingProject();
+    const hangingProvider = {
+      name: "mock" as const,
+      generateConceptVisualization: () =>
+        new Promise<never>(() => {
+          /* never resolves */
+        }),
+    };
+    const { planIds } = await runGenerationPipeline(project.id, {
+      imageProvider: hangingProvider,
+      renderTimeoutMs: 200,
+    });
+
+    expect(planIds.length).toBeGreaterThan(0);
+    const after = await prisma.project.findUniqueOrThrow({
+      where: { id: project.id },
+    });
+    expect(after.status).toBe("NEEDS_REVIEW"); // review proceeds
+    const renderRun = await prisma.generationRun.findFirstOrThrow({
+      where: { projectId: project.id, stage: "VISUALIZATION_RENDER" },
+    });
+    expect(renderRun.status).toBe("FAILED");
+    expect(renderRun.error).toMatch(/timed out/);
+    const plan = await prisma.roomPlan.findFirstOrThrow({
+      where: { projectId: project.id, tier: "STANDARD" },
+    });
+    expect(plan.visualizationStatus).toBe("FAILED");
+    expect(plan.totalCents).not.toBeNull(); // plan content fully intact
+  });
+
+  it("a failing render leaves the plan and review flow intact (18)", async () => {
+    const project = await makeProcessingProject();
+    const brokenProvider = {
+      name: "mock" as const,
+      generateConceptVisualization: async () => ({
+        status: "FAILED" as const,
+        error: "render backend exploded",
+        retryable: true,
+        provider: "mock",
+        model: "x",
+      }),
+    };
+    const { planIds } = await runGenerationPipeline(project.id, {
+      imageProvider: brokenProvider,
+    });
+    expect(planIds.length).toBeGreaterThan(0);
+    const after = await prisma.project.findUniqueOrThrow({
+      where: { id: project.id },
+    });
+    expect(after.status).toBe("NEEDS_REVIEW");
+    const items = await prisma.bundleItem.count({
+      where: { plan: { projectId: project.id } },
+    });
+    expect(items).toBeGreaterThan(0);
   });
 });

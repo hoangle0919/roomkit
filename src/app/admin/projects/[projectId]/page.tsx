@@ -14,6 +14,7 @@ import {
 import { allowedTransitions } from "@/lib/projects/status";
 import type { RetainedFurnitureInput } from "@/lib/schemas/project";
 import { mintSignedImagePath } from "@/lib/storage/signed-url";
+import { mintSignedVisualizationPath } from "@/lib/storage/signed-plan-url";
 import { NoteForm } from "./note-form";
 import { StatusControls } from "./status-controls";
 
@@ -270,6 +271,33 @@ export default async function AdminProjectPage({
                 ))}
               </ol>
             )}
+
+            {plans.some((p) => p.visualizationStatus === "SUCCEEDED") ? (
+              <div className="mt-6">
+                <h3 className="text-sm font-medium">
+                  Concept visualization
+                  <span className="ml-2 font-normal text-muted">
+                    AI concept visualization — not an exact guarantee ·{" "}
+                    {plans.find((p) => p.visualizationStatus === "SUCCEEDED")
+                      ?.visualizationProvider}
+                  </span>
+                </h3>
+                {/* eslint-disable-next-line @next/next/no-img-element -- signed, short-lived URL */}
+                <img
+                  src={mintSignedVisualizationPath(
+                    plans.find((p) => p.visualizationStatus === "SUCCEEDED")!
+                      .id,
+                  )}
+                  alt="AI concept visualization of the room (not an exact guarantee)"
+                  className="mt-2 max-h-96 rounded-xl border border-border"
+                />
+              </div>
+            ) : plans.some((p) => p.visualizationStatus === "FAILED") ? (
+              <p className="mt-6 rounded-lg border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger">
+                Visualization render failed — the plan itself is intact.
+                Regenerating from NEEDS REVIEW retries only the failed stage.
+              </p>
+            ) : null}
 
             {plans.length > 0 ? (
               <div className="mt-6 space-y-4">

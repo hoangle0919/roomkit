@@ -10,6 +10,8 @@ import { prisma } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
 import { textProvider } from "@/lib/ai";
 import type { RoomImageRef, TextModelProvider } from "@/lib/ai/provider";
+import { imageProvider } from "@/lib/images";
+import type { ImageGenerationProvider } from "@/lib/images/provider";
 import { toCatalogProduct } from "@/lib/catalog/mapper";
 import type { GenerationStage } from "@/generated/prisma/client";
 import { log } from "@/lib/log";
@@ -126,11 +128,38 @@ async function runStage<T>(
   }
 }
 
+const RENDER_TIMEOUT_MS = 120_000;
+
+function withTimeout<T>(
+  promise: Promise<T>,
+  ms: number,
+  message: string,
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(message)), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
 export async function runGenerationPipeline(
   projectId: string,
-  options: { provider?: TextModelProvider } = {},
+  options: {
+    provider?: TextModelProvider;
+    imageProvider?: ImageGenerationProvider;
+    renderTimeoutMs?: number;
+  } = {},
 ): Promise<{ planIds: string[] }> {
   const provider = options.provider ?? textProvider();
+  const renderProvider = () => options.imageProvider ?? imageProvider();
   const project = await prisma.project.findFirstOrThrow({
     where: { id: projectId, deletedAt: null },
   });
@@ -396,8 +425,8 @@ export async function runGenerationPipeline(
       },
     );
 
-    // 8 — visualization prompt (render itself is Milestone 10).
-    await runStage(
+    // 8 — visualization prompt.
+    const vizPrompt = await runStage(
       projectId,
       version,
       "VISUALIZATION_PROMPT",
@@ -415,6 +444,65 @@ export async function runGenerationPipeline(
           })
         ).data,
     );
+
+    // 8b — visualization render. Deliberately isolated: a failed or
+    // timed-out render records a FAILED stage and marks the plans, but the
+    // validated room plan always survives and review proceeds
+    // (adversarial tests 13 and 18).
+    try {
+      await runStage(
+        projectId,
+        version,
+        "VISUALIZATION_RENDER",
+        renderProvider().name,
+        null,
+        null,
+        { sourceImage: snapshot.images[0]?.imageId ?? null },
+        async () => {
+          const sourceKey = snapshot.images[0]?.objectKey;
+          if (!sourceKey) throw new Error("Snapshot has no source image");
+          const result = await withTimeout(
+            renderProvider().generateConceptVisualization({
+              projectId,
+              sourceImageKey: sourceKey,
+              sourceMimeType: "image/*",
+              prompt: vizPrompt,
+              idempotencyKey: `${projectId}:v${version}:render`,
+              outputKeyPrefix: `projects/${projectId}/visualizations/v${version}`,
+            }),
+            options.renderTimeoutMs ?? RENDER_TIMEOUT_MS,
+            "visualization render timed out",
+          );
+          if (result.status === "FAILED") {
+            throw new Error(result.error);
+          }
+          await prisma.roomPlan.updateMany({
+            where: { id: { in: planIds } },
+            data: {
+              visualizationKey: result.outputKey,
+              visualizationStatus: "SUCCEEDED",
+              visualizationProvider: result.provider,
+              visualizationModel: result.model,
+              visualizationPromptVersion: result.promptVersion,
+            },
+          });
+          return {
+            outputKey: result.outputKey,
+            provider: result.provider,
+            model: result.model,
+          };
+        },
+      );
+    } catch (error) {
+      await prisma.roomPlan.updateMany({
+        where: { id: { in: planIds } },
+        data: { visualizationStatus: "FAILED" },
+      });
+      log.warn("pipeline.visualization_failed", {
+        projectId,
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
 
     // 9 — human review gate: recorded, and the project moves to the queue.
     await runStage(

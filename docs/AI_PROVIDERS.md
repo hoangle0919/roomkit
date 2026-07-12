@@ -98,3 +98,32 @@ Admin "Start processing" (SUBMITTED→PROCESSING) enqueues generation; the
 same applies to retry from FAILED and regenerate from NEEDS_REVIEW.
 Regeneration for the same project version reuses recorded stages — a new
 project version (user resubmission) generates fresh runs end to end.
+
+## Visualization provider
+
+`IMAGE_PROVIDER=mock` (default) — `src/lib/images/mock.ts`. A real render
+path, honestly labeled: it loads the user's actual room photo from private
+storage, applies a deterministic warm concept grade, stamps
+“AI CONCEPT VISUALIZATION (MOCK) — NOT AN EXACT GUARANTEE” across the
+bottom, and stores the output under
+`projects/{id}/visualizations/v{n}/concept.webp` — never touching the
+original. Provider, model, and prompt version are recorded on the plan.
+
+The render stage (`VISUALIZATION_RENDER`) is deliberately isolated in the
+pipeline: a failure or timeout (120 s default) records a FAILED run and
+marks `visualizationStatus=FAILED` on the plans, but the validated room
+plan always survives and the project still reaches review. Regenerating
+re-attempts only failed stages.
+
+Concept images are served exclusively through short-lived HMAC-signed URLs
+(`/api/plans/{id}/visualization`), minted after ownership/admin checks —
+same access model as room photos.
+
+**Known limitation:** a production image-editing adapter
+(`IMAGE_PROVIDER=gemini`) is reserved in the env schema but not yet
+implemented — selecting it throws a clear error. The provider boundary
+(`src/lib/images/provider.ts`) is the integration point; a real adapter
+must use the uploaded room image, preserve geometry/doors/windows/closets/
+fixtures/retained furniture, apply only approved changes, store output
+separately, and record model + prompt version. UI language must always say
+“AI concept visualization — not an exact guarantee.”

@@ -12,6 +12,9 @@ export interface VisualizationRequest {
   sourceMimeType: string;
   prompt: VisualizationPromptSpec;
   idempotencyKey: string;
+  // Where the provider must store its output — always distinct from the
+  // original image's key space, so originals can never be overwritten.
+  outputKeyPrefix: string;
 }
 
 export interface VisualizationSuccess {
