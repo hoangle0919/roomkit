@@ -380,6 +380,8 @@ model BundleItem {
   rationale String?
   // Items sharing a group are alternatives for the same slot.
   alternativeGroup String?
+  // Product ids recorded as swap options for this slot at generation time.
+  alternativeProductIds Json @default("[]")
   sortOrder        Int    @default(0)
 
   createdAt DateTime @default(now())
