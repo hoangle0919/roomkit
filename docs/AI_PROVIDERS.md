@@ -20,8 +20,37 @@ cannot clear a violation.
 
 `AI_PROVIDER=mock` (default) — `src/lib/ai/mock.ts`, a deterministic
 provider seeded from the actual project inputs. The full product runs with
-no credentials. `AI_PROVIDER=anthropic` — production adapter, Milestone 9;
-env validation requires `ANTHROPIC_API_KEY` when selected.
+no credentials.
+
+`AI_PROVIDER=anthropic` — `src/lib/ai/anthropic.ts`, the production
+adapter (official `@anthropic-ai/sdk`). Env validation requires
+`ANTHROPIC_API_KEY`; `AI_MODEL` defaults to `claude-opus-4-8`.
+
+Production adapter properties:
+
+- **Structured outputs** — every call uses `output_config.format` with the
+  stage's Zod schema (`zodOutputFormat`), so the API enforces the JSON
+  shape server-side and the SDK re-validates client-side
+  (`messages.parse`). Raw model text never reaches the app.
+- **Adaptive thinking** (`thinking: {type: "adaptive"}`) with cost-aware
+  per-stage `max_tokens` caps (2k–8k; all non-streaming safe).
+- **Timeouts and retries** — 120 s request timeout; SDK auto-retries
+  connection errors and 408/409/429/5xx twice; schema failures and
+  `refusal` stop reasons surface as typed stage errors that the pipeline
+  records and the admin sees.
+- **No eligibility authority** — the model only ever sees the
+  deterministically selected bundle as a fixed digest (ids, snapshot
+  prices, quantities) and its system prompt forbids adding, removing, or
+  repricing items; the output schemas carry no priced fields.
+- **Vision** — room photos load from private storage server-side and are
+  passed as base64 image blocks; images stay out of logs and prompts are
+  never persisted with image bytes.
+- **Facts vs inference** — photo-derived observations are
+  `MODEL_INFERENCE` entries with confidence levels per the schemas.
+
+Unit tests fake the SDK client (`tests/unit/anthropic-adapter.test.ts`) so
+the adapter is fully testable with no key; live traffic requires only
+setting the two env vars.
 
 ## Pipeline stages
 

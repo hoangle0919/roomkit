@@ -33,7 +33,7 @@ const serverEnvSchema = z.object({
 
   // Anthropic (required only when AI_PROVIDER=anthropic).
   ANTHROPIC_API_KEY: z.string().startsWith("sk-ant-").optional(),
-  AI_MODEL: z.string().default("claude-sonnet-5"),
+  AI_MODEL: z.string().default("claude-opus-4-8"),
 
   // Local private storage root (STORAGE_PROVIDER=local).
   STORAGE_LOCAL_ROOT: z.string().default("./storage"),
