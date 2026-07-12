@@ -28,9 +28,15 @@ export async function updateOwnedProject(
   data: Prisma.ProjectUpdateManyMutationInput,
 ): Promise<Project | null> {
   // updateMany carries the ownership predicate; it can never touch another
-  // user's row. Returns null when nothing matched.
+  // user's row. Returns null when nothing matched. Editable states only:
+  // drafts, and NEEDS_INFO cycles before resubmission.
   const result = await prisma.project.updateMany({
-    where: { id: projectId, ownerId, deletedAt: null, status: "DRAFT" },
+    where: {
+      id: projectId,
+      ownerId,
+      deletedAt: null,
+      status: { in: ["DRAFT", "NEEDS_INFO"] },
+    },
     data,
   });
   if (result.count === 0) return null;

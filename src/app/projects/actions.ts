@@ -23,6 +23,12 @@ import {
 } from "@/lib/schemas/wizard";
 import { getOwnedProject, updateOwnedProject } from "@/lib/projects/queries";
 import { canTransition } from "@/lib/projects/status";
+import {
+  buildSubmissionSnapshot,
+  checkReadyForSubmission,
+} from "@/lib/projects/submission";
+import { applyTransition } from "@/lib/projects/transitions";
+import type { Prisma } from "@/generated/prisma/client";
 
 export interface WizardFormState {
   error: string | null;
@@ -204,6 +210,58 @@ export async function saveStepAction(
     redirect(`/projects/${projectId}/edit/${next ?? "review"}`);
   }
   return ok;
+}
+
+// --- submission -----------------------------------------------------------
+
+export async function submitProjectAction(
+  projectId: string,
+): Promise<WizardFormState> {
+  const user = await requireUser();
+  const project = await getOwnedProject(projectId, user.id);
+  if (!project) {
+    return { error: "Project not found." };
+  }
+  if (project.status !== "DRAFT" && project.status !== "NEEDS_INFO") {
+    return { error: "This project has already been submitted." };
+  }
+
+  const check = await checkReadyForSubmission(project);
+  if (!check.ready) {
+    return {
+      error: `Not ready to submit yet — still missing: ${check.missing.join(", ")}.`,
+    };
+  }
+
+  // Resubmission after NEEDS_INFO produces a new immutable version.
+  const version =
+    project.status === "NEEDS_INFO" ? project.version + 1 : project.version;
+  const snapshot = await buildSubmissionSnapshot(project, version);
+
+  // Snapshot lands first (harmless on a draft), so a SUBMITTED project can
+  // never be observed without its immutable input snapshot.
+  await prisma.project.update({
+    where: { id: projectId },
+    data: {
+      version,
+      submittedSnapshot: snapshot as Prisma.InputJsonValue,
+      submittedAt: new Date(),
+    },
+  });
+  try {
+    await applyTransition({
+      projectId,
+      to: "SUBMITTED",
+      actor: "USER",
+      actorUserId: user.id,
+      detail: { version },
+    });
+  } catch {
+    return { error: "The project status changed — reload and try again." };
+  }
+  log.info("project.submitted", { projectId, version });
+  revalidatePath("/dashboard");
+  redirect(`/projects/${projectId}`);
 }
 
 // --- archive (soft) -----------------------------------------------------------

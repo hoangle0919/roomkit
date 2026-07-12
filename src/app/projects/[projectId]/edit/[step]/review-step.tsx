@@ -9,6 +9,7 @@ import {
 } from "@/lib/domain/enums";
 import type { RetainedFurnitureInput } from "@/lib/schemas/project";
 import type { WizardStep } from "@/lib/schemas/wizard";
+import { SubmitButton } from "./submit-button";
 
 const MISSING_TO_STEP: Record<string, WizardStep> = {
   name: "basics",
@@ -181,14 +182,11 @@ export function ReviewStep({
             Archive project
           </button>
         </form>
-        <button
-          type="button"
-          disabled
-          title="Photo upload and submission arrive in Milestones 3–4"
-          className="cursor-not-allowed rounded-full bg-foreground/40 px-6 py-2.5 text-sm font-medium text-background"
-        >
-          Submit — coming in Milestone 4
-        </button>
+        <SubmitButton
+          projectId={project.id}
+          ready={completeness.complete && photoCount > 0}
+          resubmission={project.status === "NEEDS_INFO"}
+        />
       </div>
     </div>
   );

@@ -66,7 +66,7 @@ export default async function DashboardPage() {
             const href =
               project.status === "DRAFT"
                 ? `/projects/${project.id}/edit/${resume.step}`
-                : `/projects/${project.id}/edit/review`;
+                : `/projects/${project.id}`;
             const status = project.status as ProjectStatus;
             return (
               <li key={project.id}>

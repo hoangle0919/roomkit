@@ -74,3 +74,46 @@ test("capture wizard flow", async ({ page }, testInfo) => {
   await page.goto("/dashboard");
   await page.screenshot({ path: `${DIR}/m2-dashboard-${tag}.png` });
 });
+
+test("capture status page", async ({ page }, testInfo) => {
+  const tag = testInfo.project.name;
+  await page.goto("/sign-up");
+  await page.getByLabel("Email").fill(`shot-s-${Date.now()}@example.com`);
+  await page.getByLabel("Password").fill("screenshot-pass-1");
+  await page.getByRole("button", { name: /create account/i }).click();
+  await page.waitForURL("**/dashboard");
+  await page.goto("/projects/new");
+  await page.getByLabel(/project name/i).fill("Dorm refresh");
+  await page.getByRole("radio", { name: /dorm room/i }).check();
+  await page.getByRole("button", { name: /create project/i }).click();
+  await page.waitForURL("**/edit/budget");
+  const projectId = page.url().match(/projects\/([^/]+)\/edit/)?.[1] ?? "";
+  await page.getByLabel(/total budget/i).fill("300");
+  await page.getByRole("button", { name: /save & continue/i }).click();
+  await page.waitForURL("**/edit/dimensions");
+  await page.getByLabel(/width/i).fill("300");
+  await page.getByLabel(/length/i).fill("400");
+  await page.getByLabel(/ceiling height/i).fill("250");
+  await page.getByRole("button", { name: /save & continue/i }).click();
+  await page.waitForURL("**/edit/style");
+  await page.getByRole("checkbox", { name: /japandi/i }).check();
+  await page.getByRole("button", { name: /save & continue/i }).click();
+  await page.waitForURL("**/edit/details");
+  await page.getByRole("checkbox", { name: /no drilling/i }).check();
+  await page.getByRole("checkbox", { name: /better lighting/i }).check();
+  await page.getByRole("button", { name: /save & continue/i }).click();
+  await page.waitForURL("**/edit/photos");
+  const sharpMod = (await import("sharp")).default;
+  const photo = await sharpMod({
+    create: { width: 900, height: 700, channels: 3, background: "#d6c8b6" },
+  }).jpeg().toBuffer();
+  await page.getByLabel(/choose room photos/i).setInputFiles([
+    { name: "room.jpg", mimeType: "image/jpeg", buffer: photo },
+  ]);
+  await expect(page.locator("img")).toHaveCount(1);
+  await page.getByRole("link", { name: /continue to review/i }).click();
+  await page.waitForURL("**/edit/review");
+  await page.getByRole("button", { name: /submit for review/i }).click();
+  await page.waitForURL(`**/projects/${projectId}`);
+  await page.screenshot({ path: `${DIR}/m4-status-${tag}.png`, fullPage: true });
+});

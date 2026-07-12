@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { saveStepAction } from "@/app/projects/actions";
 import { AppShell } from "@/components/app-shell";
 import { WizardForm } from "@/components/wizard/wizard-form";
@@ -26,7 +26,10 @@ export default async function WizardStepPage({
   const project = await getOwnedProject(projectId, user.id);
   // Not found covers both nonexistent and not-owned (adversarial test 1).
   if (!project) notFound();
-  if (project.status !== "DRAFT") notFound(); // editing later states arrives in M4+
+  if (project.status !== "DRAFT" && project.status !== "NEEDS_INFO") {
+    // Submitted projects are read-only; their home is the status page.
+    redirect(`/projects/${project.id}`);
+  }
 
   const wizardStep = step as WizardStep;
 

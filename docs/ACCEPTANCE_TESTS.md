@@ -25,7 +25,10 @@ in that milestone, `—` = not yet covered.
 User synchronization (M1 ✓ — `tests/integration/user-sync.test.ts`:
 idempotency, concurrency, email resync, role immunity), project ownership
 (M2 ✓ — `tests/integration/projects.test.ts`: cross-user reads/writes blocked,
-DRAFT-only wizard edits, list scoping), project creation (M2 ✓ — e2e wizard), project creation (M2),
+DRAFT-only wizard edits, list scoping), project creation (M2 ✓ — e2e wizard),
+submission (M4 ✓ — `tests/integration/transitions.test.ts`: actor-scoped
+transitions, retry no-ops, concurrency, snapshot immutability, readiness gate;
+e2e: full submit flow, image lock, status probe), project creation (M2),
 image access (M3), submission (M4), admin review (M5), product catalog (M6),
 recommendation generation (M8), plan approval (M8), sharing (M12),
 deletion (M12).
