@@ -191,13 +191,16 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     description: "High-pile shag rug for dark, cozy rooms.",
   }),
   p({
-    // Intentionally incomplete record: dimensions missing on a
-    // dimension-required category. Repaired in Milestone 6.
+    // Shipped in Phase 0 with missing dimensions as the documented
+    // incomplete record; repaired in Milestone 6 (180×60 cm confirmed).
+    // The MISSING_DIMENSIONS gate keeps its coverage via unit fixtures.
     slug: "runner-rug-jute",
     name: "Jute Runner Rug",
     category: "RUG",
     installationType: "LAY_FLAT",
     priceCents: 4500,
+    widthCm: 180,
+    depthCm: 60,
     styleTags: ["JAPANDI", "WARM_MINIMAL"],
     functionTags: ["VISUAL_WARMTH"],
     colorTags: ["natural"],

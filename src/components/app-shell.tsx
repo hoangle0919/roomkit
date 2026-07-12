@@ -28,12 +28,20 @@ export function AppShell({
                 Projects
               </Link>
               {user.role === "ADMIN" ? (
-                <Link
-                  href="/admin"
-                  className="text-muted transition-colors hover:text-foreground"
-                >
-                  Admin
-                </Link>
+                <>
+                  <Link
+                    href="/admin"
+                    className="text-muted transition-colors hover:text-foreground"
+                  >
+                    Admin
+                  </Link>
+                  <Link
+                    href="/admin/products"
+                    className="text-muted transition-colors hover:text-foreground"
+                  >
+                    Products
+                  </Link>
+                </>
               ) : null}
             </nav>
           </div>

@@ -25,8 +25,9 @@ describe("seed catalog", () => {
 
   it("keeps eligibility-gate fixtures in place", () => {
     const bySlug = new Map(SEED_PRODUCTS.map((p) => [p.slug, p]));
-    // Documented incomplete record (repaired in Milestone 6).
-    expect(bySlug.get("runner-rug-jute")?.widthCm).toBeNull();
+    // Incomplete record repaired in Milestone 6 — dimensions now present.
+    expect(bySlug.get("runner-rug-jute")?.widthCm).toBe(180);
+    expect(bySlug.get("runner-rug-jute")?.depthCm).toBe(60);
     // Availability fixtures.
     expect(bySlug.get("accent-chair-boucle")?.stockStatus).toBe("OUT_OF_STOCK");
     expect(bySlug.get("picture-ledge-drill")?.stockStatus).toBe("DISCONTINUED");

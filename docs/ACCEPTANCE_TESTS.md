@@ -60,7 +60,7 @@ deletion (M12).
 | 13 | Visualization provider times out | M10 |
 | 14 | Duplicate generation request | M8 |
 | 15 | Admin changes bundle after install-guide generation | M11 |
-| 16 | External product URL invalid | M6 |
+| 16 | External product URL invalid | M6 ✓ (schema rejects non-https at entry; health check flags invalid + placeholder URLs; e2e) |
 | 17 | Product price changes after publication | M11 (snapshot: P0) |
 | 18 | Visualization fails while plan succeeds | M10 |
 | 19 | User self-assigns admin role | M1 ✓ (integration: role immune to identity payload; no role-granting surface exists) |

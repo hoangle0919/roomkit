@@ -14,7 +14,7 @@ import { LIMITED_OUTLETS_PRODUCT_MAX } from "./types";
 // Categories whose physical footprint makes dimensions mandatory. A product
 // in one of these categories with no usable dimensions is rejected as
 // missing critical data rather than waved through.
-const DIMENSION_REQUIRED_CATEGORIES = new Set([
+export const DIMENSION_REQUIRED_CATEGORIES = new Set([
   "RUG",
   "FURNITURE",
   "MIRROR",
