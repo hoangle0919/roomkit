@@ -117,8 +117,9 @@ describe("wizard schemas", () => {
     expect(isWizardStep("budget")).toBe(true);
     expect(isWizardStep("nope")).toBe(false);
     expect(nextStep("basics")).toBe("budget");
+    expect(nextStep("details")).toBe("photos");
     expect(nextStep("review")).toBeNull();
     expect(previousStep("basics")).toBeNull();
-    expect(previousStep("review")).toBe("details");
+    expect(previousStep("review")).toBe("photos");
   });
 });

@@ -66,6 +66,9 @@ test("capture wizard flow", async ({ page }, testInfo) => {
   await page.getByRole("checkbox", { name: /no drilling/i }).check();
   await page.getByRole("checkbox", { name: /better lighting/i }).check();
   await page.getByRole("button", { name: /save & continue/i }).click();
+  await page.waitForURL("**/edit/photos");
+  await page.screenshot({ path: `${DIR}/m3-photos-${tag}.png` });
+  await page.getByRole("link", { name: /continue to review/i }).click();
   await page.waitForURL("**/edit/review");
   await page.screenshot({ path: `${DIR}/m2-review-${tag}.png`, fullPage: true });
   await page.goto("/dashboard");

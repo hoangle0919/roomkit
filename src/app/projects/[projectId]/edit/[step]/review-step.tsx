@@ -35,9 +35,11 @@ function formatMoney(cents: number | null): string {
 export function ReviewStep({
   project,
   completeness,
+  photoCount,
 }: {
   project: Project;
   completeness: { complete: boolean; missing: string[] };
+  photoCount: number;
 }) {
   const retained = Array.isArray(project.retainedFurniture)
     ? (project.retainedFurniture as unknown as RetainedFurnitureInput[])
@@ -109,6 +111,14 @@ export function ReviewStep({
       value: project.notes || "—",
       step: "details",
     },
+    {
+      label: "Photos",
+      value:
+        photoCount > 0
+          ? `${photoCount} photo${photoCount === 1 ? "" : "s"} uploaded`
+          : "None yet — needed before submission",
+      step: "photos",
+    },
   ];
 
   return (
@@ -119,8 +129,9 @@ export function ReviewStep({
 
       {completeness.complete ? (
         <p className="mt-4 rounded-lg border border-success/30 bg-success/5 px-4 py-3 text-sm text-success">
-          Everything we need is here. Next up: room photos and submission —
-          arriving in the next milestones.
+          {photoCount > 0
+            ? "Everything we need is here. Submission opens in Milestone 4."
+            : "Everything we need is here — add at least one room photo, then submission opens in Milestone 4."}
         </p>
       ) : (
         <div className="mt-4 rounded-lg border border-accent/40 bg-accent-soft/30 px-4 py-3 text-sm">

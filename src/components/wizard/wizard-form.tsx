@@ -22,7 +22,7 @@ import {
   StyleFields,
 } from "./steps";
 
-type EditableStep = Exclude<WizardStep, "review">;
+type EditableStep = Exclude<WizardStep, "review" | "photos">;
 
 export function WizardForm({
   projectId,

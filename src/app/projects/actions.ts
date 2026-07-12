@@ -18,6 +18,7 @@ import {
   dimensionsStepSchema,
   dollarsToCents,
   styleStepSchema,
+  WIZARD_STEPS,
   type WizardStep,
 } from "@/lib/schemas/wizard";
 import { getOwnedProject, updateOwnedProject } from "@/lib/projects/queries";
@@ -180,6 +181,7 @@ async function saveStep(
       });
       return ok;
     }
+    case "photos": // uploads go through the API routes, not this action
     case "review":
       return ok;
   }
@@ -198,15 +200,7 @@ export async function saveStepAction(
   revalidatePath(`/projects/${projectId}/edit/${step}`);
   revalidatePath("/dashboard");
   if (advance) {
-    const order: WizardStep[] = [
-      "basics",
-      "budget",
-      "dimensions",
-      "style",
-      "details",
-      "review",
-    ];
-    const next = order[order.indexOf(step) + 1];
+    const next = WIZARD_STEPS[WIZARD_STEPS.indexOf(step) + 1];
     redirect(`/projects/${projectId}/edit/${next ?? "review"}`);
   }
   return ok;

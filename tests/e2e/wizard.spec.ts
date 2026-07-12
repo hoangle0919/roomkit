@@ -49,6 +49,8 @@ async function completeWizard(page: Page, name: string): Promise<string> {
     .getByLabel(/anything else/i)
     .fill("Radiator under the window.");
   await page.getByRole("button", { name: /save & continue/i }).click();
+  await page.waitForURL("**/edit/photos");
+  await page.getByRole("link", { name: /continue to review/i }).click();
   await page.waitForURL("**/edit/review");
 
   return projectId;
@@ -62,7 +64,9 @@ test.describe("project wizard", () => {
     await expect(
       page.getByRole("heading", { name: /review your project/i }),
     ).toBeVisible();
-    await expect(page.getByText(/everything we need is here/i)).toBeVisible();
+    await expect(
+      page.getByText(/everything we need is here — add at least one room photo/i),
+    ).toBeVisible();
     await expect(page.getByText("$300.00")).toBeVisible();
     await expect(page.getByText(/300 × 400 cm, 250 cm ceiling/i)).toBeVisible();
     await expect(page.getByText(/no drilling/i)).toBeVisible();

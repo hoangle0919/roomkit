@@ -26,6 +26,7 @@ export const WIZARD_STEPS = [
   "dimensions",
   "style",
   "details",
+  "photos",
   "review",
 ] as const;
 export type WizardStep = (typeof WIZARD_STEPS)[number];
@@ -36,6 +37,7 @@ export const WIZARD_STEP_TITLES: Record<WizardStep, string> = {
   dimensions: "Room size",
   style: "Style & color",
   details: "Restrictions & priorities",
+  photos: "Room photos",
   review: "Review",
 };
 

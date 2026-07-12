@@ -43,9 +43,9 @@ deletion (M12).
 | # | Scenario | Milestone |
 |---|----------|-----------|
 | 1 | User changes project ID in URL | M2 ✓ (e2e: cross-user 404; integration: ownership-scoped reads/writes) |
-| 2 | User changes image ID | M3 |
-| 3 | User uploads renamed non-image file | M3 |
-| 4 | User uploads oversized image | M3 |
+| 2 | User changes image ID | M3 ✓ (e2e: unsigned 403, tampered sig 403, foreign delete 404, post-delete 404) |
+| 3 | User uploads renamed non-image file | M3 ✓ (unit: magic bytes; e2e: 422 + visible error) |
+| 4 | User uploads oversized image | M3 ✓ (unit + e2e: 11 MB → 413, 8500 px → 422) |
 | 5 | Normal user visits admin route | M1 ✓ (e2e: 404, desktop + mobile) |
 | 6 | AI recommends drilling product when no-drilling set | M8 (engine gate: P0 `eligibility.test.ts`) |
 | 7 | AI returns malformed JSON | M8 (parser: P0 `ai-schemas.test.ts`) |
