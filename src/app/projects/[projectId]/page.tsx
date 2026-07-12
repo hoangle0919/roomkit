@@ -85,6 +85,13 @@ export default async function ProjectStatusPage({
           {STATUS_EXPLANATIONS[status]}
         </p>
 
+        {status === "NEEDS_INFO" && project.needsInfoMessage ? (
+          <p className="mt-3 rounded-lg border border-accent/40 bg-accent-soft/30 px-4 py-3 text-sm">
+            <span className="font-medium">From your reviewer:</span>{" "}
+            {project.needsInfoMessage}
+          </p>
+        ) : null}
+
         {editable ? (
           <Link
             href={`/projects/${project.id}/edit/${status === "NEEDS_INFO" ? "review" : "basics"}`}

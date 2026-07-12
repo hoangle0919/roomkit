@@ -246,6 +246,7 @@ export async function submitProjectAction(
       version,
       submittedSnapshot: snapshot as Prisma.InputJsonValue,
       submittedAt: new Date(),
+      needsInfoMessage: null,
     },
   });
   try {

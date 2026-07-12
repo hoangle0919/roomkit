@@ -71,9 +71,9 @@ test.describe("project wizard", () => {
     await expect(page.getByText(/300 × 400 cm, 250 cm ceiling/i)).toBeVisible();
     await expect(page.getByText(/no drilling/i)).toBeVisible();
     await expect(page.getByText(/my desk/i)).toBeVisible();
-    // Submission is honestly gated until M4.
+    // No photos uploaded in this flow — submission stays gated.
     await expect(
-      page.getByRole("button", { name: /coming in milestone 4/i }),
+      page.getByRole("button", { name: /submit for review/i }),
     ).toBeDisabled();
   });
 

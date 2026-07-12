@@ -151,6 +151,8 @@ model Project {
   // Immutable copy of the intake captured at submission time.
   submittedSnapshot Json?
   submittedAt       DateTime?
+  // Admin's user-facing message for the NEEDS_INFO state; cleared on resubmit.
+  needsInfoMessage  String?
 
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
