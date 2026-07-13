@@ -7,8 +7,12 @@ import { prisma } from "@/lib/db";
 import type { PlanTier } from "@/lib/domain/enums";
 import { contextFromSnapshot, swapOptionsForItem } from "@/lib/plans/edit";
 import type { InstallationPlan } from "@/lib/schemas/ai";
+import { activeShareLink } from "@/lib/share";
 import { mintSignedVisualizationPath } from "@/lib/storage/signed-plan-url";
+import { FeedbackForm } from "./feedback-form";
 import { OwnedToggle } from "./owned-toggle";
+import { PrintButton } from "./print-button";
+import { SharePanel } from "./share-panel";
 import { SwapForm, type SwapOption } from "./swap-form";
 
 export const metadata: Metadata = { title: "Your room plan" };
@@ -129,13 +133,18 @@ export default async function PlanPage({
 
   const tierBudget = content.tierBudgetCents ?? project.budgetCents ?? 0;
   const tierHistory = history.filter((h) => h.tier === tier);
+  const hasActiveShareLink =
+    isOwner && (await activeShareLink(projectId)) !== null;
 
   return (
     <AppShell user={user}>
       <div className="mx-auto max-w-3xl">
-        <p className="text-sm font-medium uppercase tracking-[0.2em] text-accent">
-          {TIER_LABELS[tier]}
-        </p>
+        <div className="flex items-center justify-between gap-4">
+          <p className="text-sm font-medium uppercase tracking-[0.2em] text-accent">
+            {TIER_LABELS[tier]}
+          </p>
+          <PrintButton />
+        </div>
         <h1 className="font-display mt-2 text-4xl font-semibold tracking-tight">
           {plan.conceptTitle}
         </h1>
@@ -292,7 +301,7 @@ export default async function PlanPage({
                     />
                   ) : null}
                   <a
-                    href={item.product.productUrl}
+                    href={`/api/out/${item.productId}`}
                     target="_blank"
                     rel="noreferrer nofollow"
                     className="text-xs text-muted underline hover:text-foreground"
@@ -388,6 +397,17 @@ export default async function PlanPage({
               ))}
             </ol>
           </section>
+        ) : null}
+
+        {isOwner &&
+        (project.status === "APPROVED" || project.status === "DELIVERED") ? (
+          <>
+            <SharePanel
+              projectId={projectId}
+              hasActiveLink={hasActiveShareLink}
+            />
+            <FeedbackForm projectId={projectId} />
+          </>
         ) : null}
 
         <p className="mt-10 border-t border-border pt-6 text-xs text-muted">

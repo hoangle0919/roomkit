@@ -5,6 +5,8 @@ import { requireUser } from "@/lib/auth/session";
 import { ROOM_TYPE_LABELS, type ProjectStatus } from "@/lib/domain/enums";
 import { listOwnedProjects } from "@/lib/projects/queries";
 import { resumeStep } from "@/lib/projects/wizard-resume";
+import { ConfirmDelete } from "@/components/confirm-delete";
+import { deleteAccountAction } from "./actions";
 
 export const metadata: Metadata = { title: "Your projects" };
 
@@ -45,6 +47,7 @@ export default async function DashboardPage() {
         </Link>
       </div>
 
+      {/* Account danger zone lives at the bottom of the dashboard. */}
       {projects.length === 0 ? (
         <div className="mt-8 rounded-xl border border-dashed border-border bg-surface px-6 py-16 text-center">
           <p className="font-display text-lg font-medium">No projects yet</p>
@@ -102,6 +105,21 @@ export default async function DashboardPage() {
           })}
         </ul>
       )}
+      <section aria-label="Account" className="mt-16 border-t border-border pt-8">
+        <h2 className="font-display text-lg font-semibold">Account</h2>
+        <p className="mt-1 max-w-md text-sm text-muted">
+          Deleting your account permanently removes every project, photo, and
+          plan — including files in storage.
+        </p>
+        <div className="mt-4">
+          <ConfirmDelete
+            label="Delete my account"
+            confirmLabel="Delete account permanently"
+            warning="This permanently deletes your account and all of your data. There is no way back."
+            onDelete={deleteAccountAction}
+          />
+        </div>
+      </section>
     </AppShell>
   );
 }

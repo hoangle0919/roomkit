@@ -13,6 +13,8 @@ import {
 } from "@/lib/domain/enums";
 import { getOwnedProject } from "@/lib/projects/queries";
 import { mintSignedImagePath } from "@/lib/storage/signed-url";
+import { ConfirmDelete } from "@/components/confirm-delete";
+import { deleteProjectAction } from "./sharing-actions";
 
 export const metadata: Metadata = { title: "Project status" };
 
@@ -43,6 +45,7 @@ export default async function ProjectStatusPage({
 
   const status = project.status as ProjectStatus;
   const editable = status === "DRAFT" || status === "NEEDS_INFO";
+  const deleteProject = deleteProjectAction.bind(null, project.id);
 
   const [images, history] = await Promise.all([
     prisma.projectImage.findMany({
@@ -163,6 +166,15 @@ export default async function ProjectStatusPage({
             </div>
           </section>
         ) : null}
+
+        <section aria-label="Danger zone" className="mt-10">
+          <ConfirmDelete
+            label="Delete project"
+            confirmLabel="Delete project permanently"
+            warning="This permanently deletes the project, its photos, and every generated plan — including files in storage. This cannot be undone."
+            onDelete={deleteProject}
+          />
+        </section>
 
         <section aria-label="History" className="mt-10">
           <h2 className="font-display text-xl font-semibold">History</h2>

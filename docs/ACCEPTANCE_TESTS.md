@@ -18,7 +18,7 @@ in that milestone, `—` = not yet covered.
 | Log redaction (no tokens in logs) | `tests/unit/log.test.ts` | M1 ✓ |
 | Authorization helpers | e2e + integration (see below) | M1 ✓ |
 | Idempotency | `tests/integration/pipeline.test.ts` (stage reuse, duplicate coalescing) | M8 ✓ |
-| Deletion logic | — | M12 |
+| Deletion logic | `tests/integration/sharing-deletion.test.ts` | M12 ✓ |
 
 ## Integration coverage (real PostgreSQL)
 
@@ -55,8 +55,8 @@ deletion (M12).
 | 8 | AI returns over-budget bundle | M8 ✓ (persistence re-validates and refuses; provider has no path to alter priced fields) |
 | 9 | User swaps to oversized product | M11 ✓ (integration: swap rejected with explicit reason; engine P0) |
 | 10 | Product becomes unavailable | M11 ✓ (integration: out-of-stock swap rejected; e2e swap options pre-filtered) |
-| 11 | Share link revoked | M12 |
-| 12 | Deleted user images remain in storage | M12 |
+| 11 | Share link revoked | M12 ✓ (integration: token rejected; e2e: anonymous 404 after revoke) |
+| 12 | Deleted user images remain in storage | M12 ✓ (integration: bytes verified gone for originals, thumbs, visualizations; e2e: signed URL 404s) |
 | 13 | Visualization provider times out | M10 ✓ (integration: stage FAILED with timeout error, plan intact, review proceeds) |
 | 14 | Duplicate generation request | M8 ✓ (integration: stage runs exactly once per version; job keys coalesce) |
 | 15 | Admin changes bundle after install-guide generation | M11 ✓ (integration: steps regenerated, removed product never referenced) |
@@ -64,7 +64,7 @@ deletion (M12).
 | 17 | Product price changes after publication | M11 ✓ (integration: published version untouched; swap snapshots current price into a new version) |
 | 18 | Visualization fails while plan succeeds | M10 ✓ (integration: failed render never destroys the validated plan) |
 | 19 | User self-assigns admin role | M1 ✓ (integration: role immune to identity payload; no role-granting surface exists) |
-| 20 | Public serializer exposes original room image | M12 |
+| 20 | Public serializer exposes original room image | M12 ✓ (integration: allowlist output carries no keys/ids/notes/email; e2e: no /api/images URL on share page) |
 
 ## Deliberate seed-data fixtures
 

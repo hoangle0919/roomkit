@@ -43,3 +43,17 @@ body {
 ::selection {
   background: var(--accent-soft);
 }
+
+@media print {
+  .print-hidden,
+  header,
+  nav,
+  button,
+  select,
+  form {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+}
