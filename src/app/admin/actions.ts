@@ -93,6 +93,19 @@ export async function adminTransitionAction(
     }
   }
 
+  // Approval publishes the current generation's plans; published versions
+  // are immutable from here on (edits create new plan versions).
+  if (to === "APPROVED") {
+    await prisma.roomPlan.updateMany({
+      where: {
+        projectId,
+        projectVersion: project.version,
+        status: "DRAFT",
+      },
+      data: { status: "PUBLISHED", publishedAt: new Date() },
+    });
+  }
+
   log.info("admin.transition", { projectId, to });
   revalidatePath(`/admin/projects/${projectId}`);
   revalidatePath("/admin/projects");

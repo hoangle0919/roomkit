@@ -53,15 +53,15 @@ deletion (M12).
 | 6 | AI recommends drilling product when no-drilling set | M8 ✓ (integration: no drilling product in any plan; deterministic filter is sole authority) |
 | 7 | AI returns malformed JSON | M8 ✓ (integration: stage FAILED with recorded error, project FAILED, earlier stages preserved) |
 | 8 | AI returns over-budget bundle | M8 ✓ (persistence re-validates and refuses; provider has no path to alter priced fields) |
-| 9 | User swaps to oversized product | M11 (engine: P0 `bundle.test.ts`) |
-| 10 | Product becomes unavailable | M11 (engine: P0) |
+| 9 | User swaps to oversized product | M11 ✓ (integration: swap rejected with explicit reason; engine P0) |
+| 10 | Product becomes unavailable | M11 ✓ (integration: out-of-stock swap rejected; e2e swap options pre-filtered) |
 | 11 | Share link revoked | M12 |
 | 12 | Deleted user images remain in storage | M12 |
 | 13 | Visualization provider times out | M10 ✓ (integration: stage FAILED with timeout error, plan intact, review proceeds) |
 | 14 | Duplicate generation request | M8 ✓ (integration: stage runs exactly once per version; job keys coalesce) |
-| 15 | Admin changes bundle after install-guide generation | M11 |
+| 15 | Admin changes bundle after install-guide generation | M11 ✓ (integration: steps regenerated, removed product never referenced) |
 | 16 | External product URL invalid | M6 ✓ (schema rejects non-https at entry; health check flags invalid + placeholder URLs; e2e) |
-| 17 | Product price changes after publication | M11 (snapshot: P0) |
+| 17 | Product price changes after publication | M11 ✓ (integration: published version untouched; swap snapshots current price into a new version) |
 | 18 | Visualization fails while plan succeeds | M10 ✓ (integration: failed render never destroys the validated plan) |
 | 19 | User self-assigns admin role | M1 ✓ (integration: role immune to identity payload; no role-granting surface exists) |
 | 20 | Public serializer exposes original room image | M12 |

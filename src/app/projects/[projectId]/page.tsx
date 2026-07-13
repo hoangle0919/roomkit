@@ -101,6 +101,15 @@ export default async function ProjectStatusPage({
           </Link>
         ) : null}
 
+        {status === "APPROVED" || status === "DELIVERED" ? (
+          <Link
+            href={`/projects/${project.id}/plan`}
+            className="mt-4 inline-block rounded-full bg-foreground px-5 py-2.5 text-sm font-medium text-background transition-opacity hover:opacity-85"
+          >
+            View your room plan
+          </Link>
+        ) : null}
+
         <section aria-label="Project summary" className="mt-10">
           <h2 className="font-display text-xl font-semibold">Summary</h2>
           <dl className="mt-4 grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
