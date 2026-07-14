@@ -1,13 +1,21 @@
 "use client";
 
+import { useEffect } from "react";
+import { reportClientError } from "./report-client-error";
+
 // Last-resort boundary: replaces the root layout when it crashes, so this
 // file must render its own <html> and <body>.
 export default function GlobalError({
+  error,
   reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => {
+    void reportClientError(error.message, error.digest);
+  }, [error]);
+
   return (
     <html lang="en">
       <body

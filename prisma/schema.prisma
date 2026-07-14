@@ -165,6 +165,7 @@ model Project {
   auditLogs      AuditLog[]
   adminNotes     AdminNote[]
   jobs           Job[]
+  feedback       Feedback[]
 
   @@index([ownerId, status])
   @@index([status, updatedAt])
@@ -537,8 +538,14 @@ model Feedback {
   id        String   @id @default(cuid())
   userId    String?
   user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  // Cascades on project deletion: free-text feedback body is user content
+  // subject to the same deletion guarantee as the rest of the project
+  // (see deleteProjectDeep in src/lib/deletion.ts).
   projectId String?
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
   rating    Int?
   body      String?
   createdAt DateTime @default(now())
+
+  @@index([projectId])
 }

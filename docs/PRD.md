@@ -1,4 +1,4 @@
-# ROOMKIT — Product Requirements (Phase 0)
+# ROOMKIT — Product Requirements
 
 ## What ROOMKIT is
 

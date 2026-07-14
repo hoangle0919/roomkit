@@ -1,4 +1,4 @@
-# ROOMKIT — Architecture Decisions (Phase 0)
+# ROOMKIT — Architecture Decisions
 
 ## Shape
 
@@ -36,13 +36,14 @@ Vitest, Playwright.
 Every external capability sits behind an interface with a **fully functioning
 local/mock implementation**, selected by env (`src/lib/env.ts`):
 
-| Capability     | Env switch          | Local default | Production adapter        |
-| -------------- | ------------------- | ------------- | ------------------------- |
-| Auth           | `AUTH_PROVIDER`     | `local`       | Supabase Auth             |
-| Text model     | `AI_PROVIDER`       | `mock`        | Anthropic Claude          |
-| Visualization  | `IMAGE_PROVIDER`    | `mock`        | image-edit provider (TBD) |
-| Object storage | `STORAGE_PROVIDER`  | `local`       | Supabase Storage (private bucket) |
-| Jobs           | `JOB_RUNNER`        | `inline`      | PostgreSQL-backed worker  |
+| Capability     | Env switch              | Local default | Production adapter        |
+| -------------- | ------------------------ | ------------- | ------------------------- |
+| Auth           | `AUTH_PROVIDER`          | `local`       | Supabase Auth             |
+| Text model     | `AI_PROVIDER`            | `mock`        | Anthropic Claude          |
+| Visualization  | `IMAGE_PROVIDER`         | `mock`        | not implemented — see `docs/AI_PROVIDERS.md` |
+| Object storage | `STORAGE_PROVIDER`       | `local`       | Supabase Storage (private bucket) |
+| Jobs           | `JOB_RUNNER`             | `inline`      | PostgreSQL-backed worker  |
+| Error monitoring | `ERROR_MONITOR_PROVIDER` | `console`     | not implemented — see `docs/ERROR_MONITORING.md` |
 
 Rationale: the entire application must be demonstrable with no Docker, no
 paid credentials, and no third-party accounts on a local machine (this
@@ -76,7 +77,24 @@ idempotency keys, attempt counts, and failure states.
   cannot exceed budget, snapshot prices at entry, enforce a bundle-level
   outlet cap under LIMITED_OUTLETS, and are revalidated after every change.
 - Published plan versions are immutable; catalog price changes never mutate
-  them (enforced at the persistence layer in later milestones).
+  them (`persistPlan`, `src/lib/plans/persist.ts`, re-validates and snapshots
+  prices before every write).
+
+## Cross-cutting concerns (Milestone 13)
+
+- **Rate limiting** — `src/lib/security/rate-limit.ts`, an in-memory
+  fixed-window limiter behind a `rateLimit(key, options)` function that
+  every call site (sign-in, sign-up, share views, merchant redirects,
+  image uploads) is written against, so swapping in a shared store later
+  touches one file. See docs/DEPLOYMENT.md "Rate limiting: single-instance
+  boundary".
+- **CSP / security headers** — static headers in `next.config.ts`; the
+  per-request CSP (needs a fresh nonce every time) lives in `src/proxy.ts`.
+- **CSRF** — Server Actions get Next.js's built-in Origin check for free;
+  the two mutating Route Handlers that aren't Server Actions call
+  `isTrustedOrigin()` (`src/lib/security/csrf.ts`) explicitly.
+- **Error monitoring** — `src/lib/error-monitor/`, same provider-boundary
+  shape as auth/storage/AI/images.
 
 ## Generation pipeline
 

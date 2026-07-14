@@ -22,6 +22,7 @@ const serverEnvSchema = z.object({
   IMAGE_PROVIDER: z.enum(["mock", "gemini"]).default("mock"),
   STORAGE_PROVIDER: z.enum(["local", "supabase"]).default("local"),
   JOB_RUNNER: z.enum(["inline", "worker"]).default("inline"),
+  ERROR_MONITOR_PROVIDER: z.enum(["console", "sentry"]).default("console"),
 
   // Local auth provider: secret for signing session cookies.
   AUTH_SECRET: z.string().min(32).optional(),

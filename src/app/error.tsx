@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { reportClientError } from "./report-client-error";
 
 export default function ErrorBoundary({
   error,
@@ -12,6 +13,7 @@ export default function ErrorBoundary({
   useEffect(() => {
     // Client-side breadcrumb only; server logs carry the full detail.
     console.error("route error", error.digest ?? error.message);
+    void reportClientError(error.message, error.digest);
   }, [error]);
 
   return (

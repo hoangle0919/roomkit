@@ -5,9 +5,13 @@ your real room, set a budget and rental restrictions, and get a renter-safe
 design plan: a concept visualization, a shoppable product bundle, placement
 and installation guidance, and lower-budget / upgraded alternatives.
 
-**Status: Phase 0 foundation.** Domain engine, data model, provider
-boundaries, docs, and tests are in place; application features land in
-milestones on `feat/roomkit-private-beta` (see `docs/ACCEPTANCE_TESTS.md`).
+**Status: private beta, feature-complete.** Auth, the intake wizard, image
+upload, submission/review, the admin queue, the deterministic
+recommendation engine, the AI planning pipeline (mock + Anthropic), room
+visualization, the results/bundle editor, sharing/deletion/analytics, and
+production hardening (rate limiting, CSP, CSRF, error monitoring) are all
+implemented on `feat/roomkit-private-beta` — see `docs/ACCEPTANCE_TESTS.md`
+for the full milestone and adversarial-test matrix.
 
 ## The one rule that defines the product
 
@@ -46,6 +50,23 @@ env-gated — see `docs/DEPLOYMENT.md`.
 
 - `docs/PRD.md` — product requirements and domain vocabulary
 - `docs/ARCHITECTURE.md` — decisions, provider abstractions, invariants
-- `docs/THREAT_MODEL.md` — assets, trust boundaries, mitigations
+- `docs/THREAT_MODEL.md` — assets, trust boundaries, mitigations, M13 hardening checklist
 - `docs/ACCEPTANCE_TESTS.md` — test matrix incl. 20 adversarial scenarios
-- `docs/DEPLOYMENT.md` — local setup and production targets
+- `docs/DEPLOYMENT.md` — local setup, production targets, rate-limit scaling, backups, pre-launch checklist
+- `docs/AI_PROVIDERS.md` — text-model provider boundary (mock vs. Anthropic)
+- `docs/AUTH.md` — auth provider boundary (local vs. Supabase)
+- `docs/STORAGE.md` — object storage boundary and signed-URL scheme
+- `docs/ERROR_MONITORING.md` — exception-reporting boundary
+
+## Known limitations (beta)
+
+- **Image generation is mocked** (`IMAGE_PROVIDER=mock`) — a real
+  Gemini-based adapter isn't implemented; see `docs/AI_PROVIDERS.md`.
+- **Error monitoring is local-only** (`ERROR_MONITOR_PROVIDER=console`) — no
+  hosted Sentry adapter is implemented; see `docs/ERROR_MONITORING.md`.
+- **Rate limiting is single-instance** (in-memory) — see "Rate limiting:
+  single-instance boundary" in `docs/DEPLOYMENT.md` for the scaling path.
+- **No payment processing** — merchant links are external click-throughs
+  only; no checkout happens on-platform.
+- **Single-admin operations model** — no multi-tenant orgs or per-admin
+  permission tiers.

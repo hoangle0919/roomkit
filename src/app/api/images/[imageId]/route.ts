@@ -6,12 +6,16 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { log } from "@/lib/log";
+import { isTrustedOrigin } from "@/lib/security/csrf";
 import { storageProvider } from "@/lib/storage";
 
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ imageId: string }> },
 ) {
+  if (!isTrustedOrigin(request)) {
+    return NextResponse.json({ error: "Rejected." }, { status: 403 });
+  }
   const { imageId } = await params;
   const user = await getCurrentUser();
   if (!user) {

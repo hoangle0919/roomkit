@@ -6,6 +6,7 @@
 // Idempotency keys make duplicate enqueues harmless (adversarial test 14).
 
 import { prisma } from "@/lib/db";
+import { errorMonitor } from "@/lib/error-monitor";
 import { serverEnv } from "@/lib/env";
 import { log } from "@/lib/log";
 import type { Job, Prisma } from "@/generated/prisma/client";
@@ -164,6 +165,9 @@ export async function executeJob(jobId: string): Promise<void> {
           },
     });
     log.error("job.failed", { jobId, type: job.type, terminal });
+    if (terminal) {
+      errorMonitor().captureException(error, { jobId, route: `job:${job.type}` });
+    }
     if (terminal && serverEnv().JOB_RUNNER === "inline") {
       // Inline mode surfaces terminal failures to the caller.
       throw error;

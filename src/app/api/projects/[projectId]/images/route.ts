@@ -16,15 +16,27 @@ import { log } from "@/lib/log";
 import { getOwnedProject } from "@/lib/projects/queries";
 import { storageProvider } from "@/lib/storage";
 import { mintSignedImagePath } from "@/lib/storage/signed-url";
+import { isTrustedOrigin } from "@/lib/security/csrf";
+import { RATE_LIMITS, rateLimit } from "@/lib/security/rate-limit";
 
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ projectId: string }> },
 ) {
+  if (!isTrustedOrigin(request)) {
+    return NextResponse.json({ error: "Rejected." }, { status: 403 });
+  }
   const { projectId } = await params;
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ error: "Not signed in." }, { status: 401 });
+  }
+  const limited = !rateLimit(`upload:${user.id}`, RATE_LIMITS.imageUpload).allowed;
+  if (limited) {
+    return NextResponse.json(
+      { error: "Too many uploads. Please wait a minute and try again." },
+      { status: 429 },
+    );
   }
   const project = await getOwnedProject(projectId, user.id);
   if (!project) {
